@@ -98,25 +98,17 @@ for MSC-I, the pair-metadata input before running it.
 
 ### Color-pattern loci and genealogies
 
-| Panels | Scripts | Analysis output |
-| --- | --- | --- |
-| Fig. 3A,D and Supplementary Fig. 9 | `local_pca.R` | MDS coordinates from local PCA in 1,000-SNP windows |
-| Fig. 3B,C,E,F | `prepare_population_nj.py`, `population_nj.R` | Population allele counts, Edwards-distance NJ trees, and 100 delete-block support replicates |
-| Supplementary Figs. 10–17 | `haplotype_fasta.py` | Phased haplotype alignments for IQ-TREE and a site-to-column map |
-| Supplementary Fig. 19A,D | `locus_alleles.py` | Diagnostic SNP and indel dosages |
-| Fig. 4A and Supplementary Figs. 19B,C and 20 | `arg_to_tskit.py` | Tree sequences and sample-to-node map from SINGER |
-| Fig. 4A and Supplementary Fig. 20C–E | `arg_timing.py` | Span-weighted TMRCA and within-group mean pairwise coalescence |
-| Supplementary Fig. 19B,C | `arg_topology_weights.py` | Triplet topology weights in 5-kb windows |
-| Supplementary Fig. 20A,B | `arg_diagnostics.py` | Whole-interval diversity-fit error by draw |
-| Fig. 4B,C | `xpnsl_windows.py` | Matched-window means and one-sided empirical $P$ from raw selscan scores |
-
-For example, run the melpomene diagnostic allele analysis from the repository root.
-
-```bash
-scripts=DivergentHistoriesUnderlieWingConvergence
-python3 "$scripts/locus_alleles.py" --panel melp \
-  --vcf Hmel_chr18.vcf.gz --groups melp_diagnostic_groups.tsv --out out/melp_diagnostic.tsv
-```
+| Script | Purpose |
+| --- | --- |
+| `local_pca.R` | Local PCA and multidimensional scaling |
+| `prepare_population_nj.py`, `population_nj.R` | Population allele counts and neighbor-joining trees |
+| `haplotype_fasta.py` | Phased haplotype alignments |
+| `locus_alleles.py` | Diagnostic SNP and indel dosages |
+| `arg_to_tskit.py` | SINGER-to-tskit conversion |
+| `arg_diagnostics.py` | ARG diversity-fit diagnostics |
+| `arg_timing.py` | TMRCA and mean pairwise coalescence |
+| `arg_topology_weights.py` | Triplet topology weights |
+| `xpnsl_windows.py` | XP-nSL matched-window test |
 
 <details>
 <summary>Reproduce color-pattern and genealogy analyses</summary>
@@ -130,12 +122,10 @@ input start. Preserve the ordering from the phased input when preparing a sample
 map or merging invariant and phased VCFs.
 
 Exact reconstruction requires the frozen sample lists and exclusions,
-reference builds and locus intervals, relevant genotype panels, NJ background
-SNP selections and plotted backbone choices, and retained SINGER draws with
-their run provenance. For Fig. 4A, retain the interval-wide node ages and
-credible bounds. For Fig. 4B,C, retain the raw selscan scores and the
-control-window coordinates. The figure notebooks use panel-specific source
-tables. The scripts below produce analysis outputs in the documented formats.
+reference builds and locus intervals, genotype panels, NJ background SNP
+selections and backbone choices, and retained SINGER draws with their run
+provenance. Keep the interval-wide node ages and credible bounds for plot
+labels, plus raw selscan scores and control-window coordinates for XP-nSL.
 
 **Fine mapping and allele sharing**
 
@@ -151,20 +141,25 @@ The study threshold is `0.01 / number of tested SNPs`.
 
 For index LD, use PLINK 1.9 `--r2 gz --ld-snp INDEX_ID --ld-window 999999
 --ld-window-kb 1000 --ld-window-r2 0` on the designated SNP panel and use the
-retained index IDs. In Supplementary Fig. 9C, the retained Hmel207001o
-index at 1,489,083 bp replaces the GWAS index at 1,489,086 bp, which was
-absent from the filtered LD panel. For local PCA, query the SNP panel in VCF
-order and sum the two allele codes per complete diploid call, leaving incomplete calls as
-`NA`. Write one row per SNP with no header and retain a companion contig and
-position column file. To compute genotype FST on the matching windows, form
+retained index IDs. The Hmel207001o index at 1,489,083 bp replaces the GWAS
+index at 1,489,086 bp, which was absent from the filtered LD panel. For local
+PCA, query the SNP panel in VCF order and sum the two allele codes per
+complete diploid call. Use `NA` for incomplete calls. Write one row per SNP
+with no header and retain a companion contig and position file. To compute
+genotype FST on the matching windows, form
 one BED row per complete block of 1,000 SNPs with the first POS minus 1 as
 the start and the last POS as the end. Run pixy on the combined SNP and
 invariant panel with `--stats fst --fst_type wc --bed_file windows.bed` and
 the frozen radiate and Amazon postman sample assignments.
 
+Run these commands from the repository root.
+
 ```bash
+scripts=DivergentHistoriesUnderlieWingConvergence
 Rscript "$scripts/local_pca.R" interval.geno.matrix out/pca
 
+python3 "$scripts/locus_alleles.py" --panel melp \
+  --vcf Hmel_chr18.vcf.gz --groups melp_diagnostic_groups.tsv --out out/melp_diagnostic.tsv
 python3 "$scripts/locus_alleles.py" --panel erato \
   --vcf Herato_chr18.vcf.gz --groups erato_diagnostic_groups.tsv --out out/erato_diagnostic.tsv
 ```
@@ -263,7 +258,7 @@ report generations. Divide by four to obtain years as in the study. These
 are ages of genealogical nodes or pairs of haplotypes.
 Triplet weights count each original local tree once per overlapping window
 and enumerate all one-haplotype-per-group combinations before normalizing per
-draw. For Supplementary Fig. 19B, use triplet `tim_postman cydno_pachinus
+draw. For the postman comparison, use triplet `tim_postman cydno_pachinus
 melp_postman`, comparison ID `postman_tim_cydpach_postman_melp`, and labels
 `Postman timareta + Cydno/pachinus`, `Postman timareta + Postman melpomene`,
 and `Cydno/pachinus + Postman melpomene` in AB, AC, BC order.
@@ -277,8 +272,6 @@ empirical test from the archived 10,000 random windows per species (seed
 `20261016`). It recalculates their means from raw scores, uses inclusive
 coordinates, and reports $(b+1)/(N+1)$. Supply the archived
 `xp_nsl_plotting.tsv` or its random-window rows with the same column names.
-The Fig. 4 density panels use the per-SNP rows, and the empirical test uses
-the matched-window means.
 
 ```bash
 python3 "$scripts/xpnsl_windows.py" --score-dir xpnsl_scores --controls xp_nsl_plotting.tsv \
