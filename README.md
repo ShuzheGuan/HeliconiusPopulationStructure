@@ -5,14 +5,13 @@ Heliconius population history, wing-pattern convergence, speciation, and
 introgression. The focal datasets comprise _H. melpomene_, _H. erato_, and their
 related species.
 
-Scripts are organized by analytical step, without numbered subdirectories or
-separate species-launcher files. Edit the settings at the top of each script,
-including placeholder paths, reference genomes, sample lists, and population
-labels. Check that identifiers match the metadata and input files.
+Scripts are organized by analytical step. Supply paths, references, sample
+lists, and population labels through each script's settings or command-line
+arguments. Check that identifiers match the metadata and input files.
 
-Raw sequencing data and large derived genomic files are not stored here.
-Data accessions and archived inputs will be listed at
-`<data_repository_or_accessions>`.
+See the manuscript's Data Availability statement for sequence accessions.
+The `metadata/` tables are the sample catalog. Exact replication also
+requires the cohort and locus manifests and derived inputs listed below.
 
 ## Shared processing: GenotypingAndFileProcessing
 
@@ -87,6 +86,192 @@ The pairwise summary script writes `<model>_estimates.tsv` and
 median/minimum/maximum aggregation across replicates. Set the species label and,
 for MSC-I, the pair-metadata input before running it.
 
+### Color-pattern loci and genealogies
+
+Run the commands below from the repository root. Each custom script takes
+explicit inputs and writes to an output path you choose. The table maps
+analysis outputs to the figures they support.
+
+| Panels | Scripts | Analysis output |
+| --- | --- | --- |
+| Fig. 3A,D and Supplementary Fig. 9 | `local_pca.R` | MDS coordinates from local PCA in 1,000-SNP windows |
+| Fig. 3B,C,E,F | `prepare_population_nj.py`, `population_nj.R` | Population allele counts, Edwards-distance NJ trees, and 100 delete-block support replicates |
+| Supplementary Figs. 10–17 | `haplotype_fasta.py` | Phased haplotype alignments for IQ-TREE and a site-to-column map |
+| Supplementary Fig. 19A,D | `locus_alleles.py` | Diagnostic SNP and indel dosages |
+| Fig. 4A and Supplementary Figs. 19B,C and 20 | `arg_to_tskit.py` | Tree sequences and sample-to-node map from SINGER |
+| Fig. 4A and Supplementary Fig. 20C–E | `arg_timing.py` | Span-weighted TMRCA and within-group mean pairwise coalescence |
+| Supplementary Fig. 19B,C | `arg_topology_weights.py` | Triplet topology weights in 5-kb windows |
+| Supplementary Fig. 20A,B | `arg_diagnostics.py` | Whole-interval diversity-fit error by draw |
+| Fig. 4B,C | `xpnsl_windows.py` | Matched-window means and one-sided empirical $P$ from raw selscan scores |
+
+The `--groups` input is a headered tab-separated file with `group` and
+`sample_id` columns. For alleles and NJ, assign each sample to one group.
+For ARG timing, a sample may also belong to a pooled group. A VCF region is
+1-based and inclusive. ARG summary and topology coordinates are 0-based and
+half-open, with genomic coordinate equal to local tree coordinate plus SINGER's
+input start. Preserve the ordering from the phased input when preparing a sample
+map or merging invariant and phased VCFs.
+
+Exact reconstruction requires the frozen sample lists and exclusions,
+reference builds and locus intervals, relevant genotype panels, NJ background
+SNP selections and plotted backbone choices, and retained SINGER draws with
+their run provenance. For Fig. 4A, retain the interval-wide node ages and
+credible bounds. For Fig. 4B,C, retain the raw selscan scores and the
+control-window coordinates. The figure notebooks use panel-specific source
+tables. The scripts below produce analysis outputs in the documented formats.
+
+#### Fine mapping and allele sharing
+
+Use SAIGE v1.5.0 for the binary dennis/ray versus postman scan. Use the
+frozen eastern cohort and first five PCs in the null model. The archived
+runner builds the scan panel with PLINK `--maf 0.05 --geno 0.10` and prunes the
+null-model input with `--indep-pairwise 50kb 1 0.2`. Fit Step 1 with
+`--traitType=binary --useSparseGRMtoFitNULL=FALSE`. Step 2 uses that model and
+variance-ratio file with the unpruned scan panel, one contig per task, and
+`--minMAC=20 --minMAF=0 --LOCO=TRUE
+--is_Firth_beta=TRUE --pCutoffforFirth=0.05 --is_output_moreDetails=TRUE`.
+The study threshold is `0.01 / number of tested SNPs`.
+
+For index LD, use PLINK 1.9 `--r2 gz --ld-snp INDEX_ID --ld-window 999999
+--ld-window-kb 1000 --ld-window-r2 0` on the designated SNP panel and use the
+retained index IDs. In Supplementary Fig. 9C, the retained Hmel207001o
+index at 1,489,083 bp replaces the GWAS index at 1,489,086 bp, which was
+absent from the filtered LD panel. For local PCA, query the SNP panel in VCF
+order and sum the two allele codes per complete diploid call, leaving incomplete calls as
+`NA`. Write one row per SNP with no header and retain a companion contig and
+position column file. To compute genotype FST on the matching windows, form
+one BED row per complete block of 1,000 SNPs with the first POS minus 1 as
+the start and the last POS as the end. Run pixy on the combined SNP and
+invariant panel with `--stats fst --fst_type wc --bed_file windows.bed` and
+the frozen radiate and Amazon postman sample assignments.
+
+```bash
+scripts=DivergentHistoriesUnderlieWingConvergence
+Rscript "$scripts/local_pca.R" interval.geno.matrix out/pca
+
+python3 "$scripts/locus_alleles.py" --panel melp \
+  --vcf Hmel_chr18.vcf.gz --groups melp_diagnostic_groups.tsv --out out/melp_diagnostic.tsv
+python3 "$scripts/locus_alleles.py" --panel erato \
+  --vcf Herato_chr18.vcf.gz --groups erato_diagnostic_groups.tsv --out out/erato_diagnostic.tsv
+```
+
+For melpomene, the diagnostic anchors are `melp_postman`,
+`cydno_pachinus`, and `pardalinus`, serving as A, B, and C respectively.
+An allele is diagnostic when its frequency in one anchor exceeds its
+frequency in each other anchor by more than 0.9. For erato, contrast two
+explicit states in `erato_dennis_ray` and `erato_postman`, with dosage oriented to the
+DR-enriched state at sites with a frequency difference above 0.9. Both panels
+require at least `max(10, ceiling(n/2))` complete diploid calls per anchor.
+Display-only groups do not contribute to ascertainment. Unresolved dosages are `NA`.
+
+#### Locus phylogenies
+
+The study phased and imputed filtered biallelic SNPs with Beagle v5.5 using
+default settings and without an external reference panel or genetic map.
+Subset phased biallelic and invariant VCFs to the same frozen sample order and
+region, using POS-based inclusion. Combine them with `bcftools concat -a`
+and sort by coordinate. Retain multi-base invariant REF records in the FASTA.
+Use the complete phased SNP panel for NJ. Supply the exact SNP panel used in
+each plotted background tree. If the input combines disjoint intervals,
+supply the presubset VCF and a region spanning the selected records.
+
+```bash
+python3 "$scripts/haplotype_fasta.py" --vcf interval_invbi.vcf.gz \
+  --samples locus_samples.txt --fasta out/locus.fasta \
+  --site-map out/locus.sites.tsv.gz --report out/locus.conversion.json
+iqtree2 -s out/locus.fasta -m MFP -bb 1000 -bnni -alrt 1000 -abayes -nt 16 -safe
+
+python3 "$scripts/prepare_population_nj.py" --vcf phased_snps.vcf.gz \
+  --groups melp_nj_groups.tsv --region Hmel218003o:768876-820397 \
+  --prefix melp_optix2 --out-dir out/nj_input
+Rscript "$scripts/population_nj.R" out/nj_input/melp_optix2.nj_tasks.tsv out/nj
+```
+
+The NJ default is the full-SNP backbone. A third R-script argument can supply
+the frozen backbone choice as a TSV with `prefix` and `omitted_block`
+(`0` for the full panel or `1`–`100` for a particular delete-block tree).
+Blocks are consecutive in SNP order and differ in size by at most one SNP.
+Support is the percentage of the 100 replicate trees that retain a split.
+
+#### SINGER and tree-sequence summaries
+
+Run SINGER v0.1.8-beta on the complete phased biallelic SNP panel. The study
+settings are mutation rate $2.9\times10^{-9}$, recombination-to-mutation
+ratio **10**, and sampling every 20 iterations. For a fresh 200-draw run,
+`INPUT_PREFIX` is the path to the original uncompressed VCF without the
+`.vcf` extension.
+
+```bash
+python3 "$SINGER_MASTER" -m 2.9e-9 -ratio 10 -vcf "$INPUT_PREFIX" \
+  -output "$SINGER_OUTPUT" -start "$START" -end "$END" -n 200 -thin 20
+```
+
+For replication from archived draws, use the draw manifest
+mapping collection indices to source run, checkpoints, and original draws.
+The locus timing and topology summaries use collection indices 100–199.
+Collection indices identify archived draws and need not be sequential
+iterations of one independent MCMC chain.
+Conversion records node-time adjustments and reconstructs mutation parents.
+The optional `--input-vcf` check compares site diversity and phased genotype
+vectors against the SINGER input.
+
+```bash
+python3 "$scripts/arg_to_tskit.py" --label Hmel_chr18 --draw 100 \
+  --nodes Hmel_chr18_singer_nodes_100.txt --branches Hmel_chr18_singer_branches_100.txt \
+  --muts Hmel_chr18_singer_muts_100.txt --samples samples.txt \
+  --contig Hmel218003o --start 271980 --end 1271980 --input-vcf Hmel_chr18.input.vcf \
+  --sample-map out/sample_nodes.tsv --out out/Hmel_chr18_singer_100.trees
+```
+
+Convert the remaining draws with the same sample list and sample map, changing
+the input filenames, `--draw`, and `--out` for each draw. Use all available
+draws for diagnostic traces and the retained draws for locus summaries.
+
+```bash
+python3 "$scripts/arg_diagnostics.py" --trees out/Hmel_chr18_singer_*.trees \
+  --vcf Hmel_chr18.input.vcf --samples samples.txt --chromosome 18 --out out/melp_arg_diagnostics.tsv
+python3 "$scripts/arg_timing.py" --trees out/Hmel_chr18_singer_{100..199}.trees \
+  --sample-map out/sample_nodes.tsv --groups melp_timing_groups.tsv \
+  --start 768875 --end 820397 --window 200 --out-prefix out/melp_optix2_timing
+python3 "$scripts/arg_topology_weights.py" --trees out/Hmel_chr18_singer_{100..199}.trees \
+  --sample-map out/sample_nodes.tsv --groups melp_topology_groups.tsv \
+  --triplet melp_dennis_ray melp_postman pardalinus \
+  --comparison-id dr_melp_postman_melp_pardalinus --start 768875 --end 820397 \
+  --pair-labels 'DR melp + postman melp' 'DR melp + pardalinus' 'Postman melp + pardalinus' \
+  --window 5000 --out out/melp_optix2_triplets.tsv
+```
+
+Timing averages weight each tree by its overlap with the window before
+summarizing across draws. Within-group pairwise time is branch diversity
+divided by two, including pairs of haplotypes from the same individual.
+Compute 95% credible bounds from per-draw interval estimates. Timing tables
+report generations. Divide by four to obtain years as in the study. These
+are ages of genealogical nodes or pairs of haplotypes.
+Triplet weights count each original local tree once per overlapping window
+and enumerate all one-haplotype-per-group combinations before normalizing per
+draw. For Supplementary Fig. 19B, use triplet `tim_postman cydno_pachinus
+melp_postman`, comparison ID `postman_tim_cydpach_postman_melp`, and labels
+`Postman timareta + Cydno/pachinus`, `Postman timareta + Postman melpomene`,
+and `Cydno/pachinus + Postman melpomene` in AB, AC, BC order.
+
+#### XP-nSL matched controls
+
+Run selscan v3.0.0 with `--xpnsl --vcf TEST --vcf-ref REF --max-extend-nsl 200
+--threads 4 --out PREFIX` on paired phased VCFs with identical sites. The DR
+cohort is the test and postman is the reference. The helper replays the
+empirical test from the archived 10,000 random windows per species (seed
+`20261016`). It recalculates their means from raw scores, uses inclusive
+coordinates, and reports $(b+1)/(N+1)$. Supply the archived
+`xp_nsl_plotting.tsv` or its random-window rows with the same column names.
+The Fig. 4 density panels use the per-SNP rows, and the empirical test uses
+the matched-window means.
+
+```bash
+python3 "$scripts/xpnsl_windows.py" --score-dir xpnsl_scores --controls xp_nsl_plotting.tsv \
+  --species melp --focal-file Hmel_chr18_Amazon_dennis_ray_over_postman_m200.xpnsl.out \
+  --contig Hmel218003o --start 768876 --end 820397 --out out/melp_xpnsl_controls.tsv
+```
+
 ## SpeciationIntrogression
 
 | Script | Purpose | Invocation arguments |
@@ -116,8 +301,6 @@ not yet implement all procedures described in the evolving manuscripts:
 
 - Genetic-sex inference, explicit BioSample-level run merging, and sex-aware
   haploid Z-chromosome calling are not implemented by `genotyping.sh`.
-- Population NJ inference, SAIGE/fine mapping, diagnostic-allele extraction,
-  SINGER, and XP-nSL are not included.
 - `f_statistics.R` performs f2 precomputation, not downstream f-statistic tests.
 - BPP summary scripts do not perform ESS/HPD convergence filtering or twin-tower
   relabelling. Locus selection and sample-selection defaults remain explicit in
@@ -131,9 +314,10 @@ RepeatModeler, RepeatMasker, bcftools, bgzip/tabix, PLINK, EIGENSOFT, ADMIXTURE,
 MAFFT, trimAl, IQ-TREE2, BPP, pixy, SMC++/Singularity, TreeMix, Beagle, SPrime,
 and Java. Some AWK expressions require GNU awk.
 
-Python dependencies include cyvcf2, numpy, pandas, and scikit-allel. R dependencies
-include readr, dplyr, tibble, rangeExpansion, and admixtools. Record exact software
-versions with the archived release.
+Python dependencies include cyvcf2, numpy, pandas, scikit-allel, tskit, and
+numba. R dependencies include readr, dplyr, tibble, rangeExpansion, admixtools,
+lostruct, adegenet, and ape. The study used adegenet v2.1.11 and ape v5.8.1
+for population NJ. See the [lostruct installation instructions](https://github.com/petrelharp/local_pca).
 
 ## License
 

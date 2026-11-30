@@ -10,6 +10,9 @@
 .Ruserdata
 .DS_Store
 
+# Python bytecode and Numba cache
+__pycache__/
+
 # Example code in package build process
 *-Ex.R
 
