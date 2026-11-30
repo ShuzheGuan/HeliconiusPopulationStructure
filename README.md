@@ -13,19 +13,30 @@ and locus manifests to select the exact inputs for each analysis.
 
 Scripts are in [`GenotypingAndFileProcessing/`](GenotypingAndFileProcessing/).
 
-| Script | Purpose | Stages |
-| --- | --- | --- |
-| `read_processing.sh` | Read trimming, alignment, and duplicate marking | `trim`, `align`, `mark_duplicates` |
-| `genotyping.sh` | Per-sample GVCFs, GenomicsDB import, and joint genotyping | `call_gvcfs`, `import_gvcfs`, `joint_genotype` |
-| `sample_qc.sh` | Mitochondrial assembly and BLAST screening; KING relatedness estimates | `assemble_mitochondria`, `build_blast_database`, `screen_mitochondria`, `relatedness` |
-| `accessible_genome.sh` | Depth, soft-clipping, and repeat masks | `depth`, `soft_clipping`, `repeats` |
-| `variant_filtering.sh` | Variant-class splitting and high-confidence filtering | `split_classes`, `snps`, `indels`, `invariant` |
-| `prepare_structure_data.sh` | PLINK conversion, filtering, LD control, and labelled EIGENSTRAT files | `vcf_to_plink`, `numeric_contigs`, `site_filters`, `ld_control`, `eigenstrat`, `population_labels` |
-| `ancestral_alleles.sh` | Outgroup genotyping and allele polarization | `genotype_outgroups`, `polarize` |
-| `bpp_loci.py` | CDS/non-CDS locus extraction, BPP conversion, and locus summaries | `cds`, `ncds`, `both` |
+| Script | Purpose |
+| --- | --- |
+| `read_processing.sh` | Read trimming, alignment, and duplicate marking |
+| `genotyping.sh` | Per-sample GVCFs, GenomicsDB import, and joint genotyping |
+| `sample_qc.sh` | Mitochondrial assembly and BLAST screening; KING relatedness estimates |
+| `accessible_genome.sh` | Depth, soft-clipping, and repeat masks |
+| `variant_filtering.sh` | Variant-class splitting and high-confidence filtering |
+| `prepare_structure_data.sh` | PLINK conversion, filtering, LD control, and labelled EIGENSTRAT files |
+| `ancestral_alleles.sh` | Outgroup genotyping and allele polarization |
+| `bpp_loci.py` | CDS/non-CDS locus extraction, BPP conversion, and locus summaries |
 
 <details>
 <summary>Reproduce shared processing</summary>
+
+**Script arguments**
+
+- `read_processing.sh` accepts `trim`, `align`, `mark_duplicates`.
+- `genotyping.sh` accepts `call_gvcfs`, `import_gvcfs`, `joint_genotype`.
+- `sample_qc.sh` accepts `assemble_mitochondria`, `build_blast_database`, `screen_mitochondria`, `relatedness`.
+- `accessible_genome.sh` accepts `depth`, `soft_clipping`, `repeats`.
+- `variant_filtering.sh` accepts `split_classes`, `snps`, `indels`, `invariant`.
+- `prepare_structure_data.sh` accepts `vcf_to_plink`, `numeric_contigs`, `site_filters`, `ld_control`, `eigenstrat`, `population_labels`.
+- `ancestral_alleles.sh` accepts `genotype_outgroups`, `polarize`.
+- `bpp_loci.py` accepts `cds`, `ncds`, `both`.
 
 Each staged shell script accepts a stage name or `all` (the default).
 
@@ -59,19 +70,29 @@ binary PLINK dataset without an additional `.raw` export.
 
 Scripts are in [`DivergentHistoriesUnderlieWingConvergence/`](DivergentHistoriesUnderlieWingConvergence/).
 
-| Script | Purpose | Invocation arguments |
-| --- | --- | --- |
-| `population_structure.sh` | PCA, projection PCA, ADMIXTURE, and genome-wide FST | `pca`, `projection`, `admixture`, `fst`, or `all` |
-| `range_expansion.sh` | Coordinate preparation and pairwise psi | `coordinates`, `psi`, or `all` |
-| `f_statistics.R` | Precompute f2 blocks with admixtools | None |
-| `mitochondrial_tree.sh` | MAFFT alignment, trimAl trimming, and IQ-TREE inference | `align`, `trim`, `tree`, or `all` |
-| `bpp_topology.sh` | Big-tree BPP locus blocks and A01 control files | `erato` or `melpomene` |
-| `bpp_pairwise.sh` | Pairwise MSC-I/MSC-M inputs and control files | `msci` or `mscm`, then species |
-| `summarize_topologies.py` | MAP-tree summaries and posterior-tree sampling | `map`, `sample`, or `all` |
-| `summarize_pairwise.py` | Chain estimates and replicate summaries | `msci` or `mscm` |
+| Script | Purpose |
+| --- | --- |
+| `population_structure.sh` | PCA, projection PCA, ADMIXTURE, and genome-wide FST |
+| `range_expansion.sh` | Coordinate preparation and pairwise psi |
+| `f_statistics.R` | Precompute f2 blocks with admixtools |
+| `mitochondrial_tree.sh` | MAFFT alignment, trimAl trimming, and IQ-TREE inference |
+| `bpp_topology.sh` | Big-tree BPP locus blocks and A01 control files |
+| `bpp_pairwise.sh` | Pairwise MSC-I/MSC-M inputs and control files |
+| `summarize_topologies.py` | MAP-tree summaries and posterior-tree sampling |
+| `summarize_pairwise.py` | Chain estimates and replicate summaries |
 
 <details>
 <summary>Reproduce population-history analyses</summary>
+
+**Script arguments**
+
+- `population_structure.sh` accepts `pca`, `projection`, `admixture`, `fst`, or `all`.
+- `range_expansion.sh` accepts `coordinates`, `psi`, or `all`.
+- `mitochondrial_tree.sh` accepts `align`, `trim`, `tree`, or `all`.
+- `bpp_topology.sh` accepts `erato` or `melpomene`.
+- `bpp_pairwise.sh` accepts `msci` or `mscm`, then species.
+- `summarize_topologies.py` accepts `map`, `sample`, or `all`.
+- `summarize_pairwise.py` accepts `msci` or `mscm`.
 
 ```bash
 bash DivergentHistoriesUnderlieWingConvergence/bpp_topology.sh erato
@@ -285,21 +306,30 @@ python3 "$scripts/xpnsl_windows.py" --score-dir xpnsl_scores --controls xp_nsl_p
 
 Scripts are in [`SpeciationIntrogression/`](SpeciationIntrogression/).
 
-| Script | Purpose | Invocation arguments |
-| --- | --- | --- |
-| `population_statistics.sh` | Windowed pixy statistics and Tajima's D | `pixy`, `tajimas_d`, or `all` |
-| `smcpp.sh` | SMC++ conversion and parameter evaluation | `convert`, `estimate`, or `all` |
-| `treemix.sh` | Population frequencies, allele-count conversion, and TreeMix | `frequencies`, `counts`, `fit`, or `all` |
-| `introgressed_haplotypes.sh` | Beagle imputation and SPrime inference | `impute`, `sprime`, or `all` |
-| `ustats.py` | U-statistic candidate-allele identification | None |
-| `bpp_quartet.sh` | Quartet BPP locus blocks and A01 control files | `erato` or `melpomene` |
-| `bpp_final_model.sh` | Final MSC-I model inputs and optional inference | `erato` or `melpomene` |
-| `summarize_topologies.py` | Quartet topology frequencies | None |
-| `summarize_parameters.py` | Final MSC-I chain estimates and across-chain summaries | None |
-| `savage_dickey_testing.py` | Savage–Dickey testing of MSC-I traces | None |
+| Script | Purpose |
+| --- | --- |
+| `population_statistics.sh` | Windowed pixy statistics and Tajima's D |
+| `smcpp.sh` | SMC++ conversion and parameter evaluation |
+| `treemix.sh` | Population frequencies, allele-count conversion, and TreeMix |
+| `introgressed_haplotypes.sh` | Beagle imputation and SPrime inference |
+| `ustats.py` | U-statistic candidate-allele identification |
+| `bpp_quartet.sh` | Quartet BPP locus blocks and A01 control files |
+| `bpp_final_model.sh` | Final MSC-I model inputs and optional inference |
+| `summarize_topologies.py` | Quartet topology frequencies |
+| `summarize_parameters.py` | Final MSC-I chain estimates and across-chain summaries |
+| `savage_dickey_testing.py` | Savage–Dickey testing of MSC-I traces |
 
 <details>
 <summary>Reproduce speciation and introgression analyses</summary>
+
+**Script arguments**
+
+- `population_statistics.sh` accepts `pixy`, `tajimas_d`, or `all`.
+- `smcpp.sh` accepts `convert`, `estimate`, or `all`.
+- `treemix.sh` accepts `frequencies`, `counts`, `fit`, or `all`.
+- `introgressed_haplotypes.sh` accepts `impute`, `sprime`, or `all`.
+- `bpp_quartet.sh` accepts `erato` or `melpomene`.
+- `bpp_final_model.sh` accepts `erato` or `melpomene`.
 
 `bpp_final_model.sh` prepares inputs by default; set `RUN_BPP=true` to launch
 inference. Model inputs are written under `raw_data/`. Final parameter summaries
