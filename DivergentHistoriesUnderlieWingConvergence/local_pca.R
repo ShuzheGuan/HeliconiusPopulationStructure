@@ -1,4 +1,6 @@
 #!/usr/bin/env Rscript
+# Embed distances between local PC summaries in two MDS dimensions.
+
 suppressPackageStartupMessages({
   library(lostruct)
 })
@@ -22,7 +24,6 @@ stopifnot(all(is.finite(c(k_pcs, win_size, npc_dist))), k_pcs > 0L,
           win_size > 0L, npc_dist > 0L, npc_dist <= k_pcs)
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 if (file.exists(paste0(out_prefix, ".tsv"))) stop("Output already exists")
-cat(sprintf("Processing %s\n", basename(input_file)))
 
 x <- as.matrix(
   read.table(
@@ -48,4 +49,4 @@ write.table(
   col.names = FALSE
 )
 
-cat(sprintf("Wrote %s.tsv\n", out_prefix))
+message(sprintf("Wrote %s.tsv (%d windows)", out_prefix, nrow(mds)))

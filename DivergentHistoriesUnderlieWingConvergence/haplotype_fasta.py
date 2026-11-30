@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""All invbi records -> two phased sequences/individual; no quality filters.
+"""Convert a combined SNP and invariant VCF into two haplotypes per sample.
 
 Invariant REF strings contribute their complete length. Missing allele calls
 contribute equally long N strings. SNP phase is required for heterozygotes.
@@ -7,7 +7,9 @@ contribute equally long N strings. SNP phase is required for heterozygotes.
 import argparse
 import gzip
 import json
+import sys
 from pathlib import Path
+
 import numpy as np
 from cyvcf2 import VCF
 
@@ -104,4 +106,6 @@ if __name__ == '__main__':
     p.add_argument('--samples')
     a = p.parse_args()
     expected = Path(a.samples).read_text().splitlines() if a.samples else None
-    print(json.dumps(convert(a.vcf, a.fasta, a.report, a.site_map, expected), indent=2))
+    stats = convert(a.vcf, a.fasta, a.report, a.site_map, expected)
+    print(f"Wrote {a.fasta} ({stats['haplotypes']} haplotypes, {stats['alignment_columns']} columns)",
+          file=sys.stderr)

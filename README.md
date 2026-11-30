@@ -5,15 +5,13 @@ Heliconius population history, wing-pattern convergence, speciation, and
 introgression. The focal datasets comprise _H. melpomene_, _H. erato_, and their
 related species.
 
-Scripts are organized by analytical step. Supply paths, references, sample
-lists, and population labels through each script's settings or command-line
-arguments. Check that identifiers match the metadata and input files.
+The [sample metadata](metadata/) list the study samples. See the manuscript's
+Data Availability statement for sequence accessions. Use the archived cohort
+and locus manifests to select the exact inputs for each analysis.
 
-See the manuscript's Data Availability statement for sequence accessions.
-The `metadata/` tables are the sample catalog. Exact replication also
-requires the cohort and locus manifests and derived inputs listed below.
+## Shared processing
 
-## Shared processing: GenotypingAndFileProcessing
+Scripts are in [`GenotypingAndFileProcessing/`](GenotypingAndFileProcessing/).
 
 | Script | Purpose | Stages |
 | --- | --- | --- |
@@ -26,7 +24,10 @@ requires the cohort and locus manifests and derived inputs listed below.
 | `ancestral_alleles.sh` | Outgroup genotyping and allele polarization | `genotype_outgroups`, `polarize` |
 | `bpp_loci.py` | CDS/non-CDS locus extraction, BPP conversion, and locus summaries | `cds`, `ncds`, `both` |
 
-Each staged shell script accepts a stage name or `all` (the default). For example:
+<details>
+<summary>Reproduce shared processing</summary>
+
+Each staged shell script accepts a stage name or `all` (the default).
 
 ```bash
 bash GenotypingAndFileProcessing/read_processing.sh all
@@ -52,7 +53,11 @@ EIGENSTRAT `.ind` file. Original input datasets are not modified.
 raw-locus roots to the appropriate class directory. Polarization produces a
 binary PLINK dataset without an additional `.raw` export.
 
-## DivergentHistoriesUnderlieWingConvergence
+</details>
+
+## Population history and wing-pattern convergence
+
+Scripts are in [`DivergentHistoriesUnderlieWingConvergence/`](DivergentHistoriesUnderlieWingConvergence/).
 
 | Script | Purpose | Invocation arguments |
 | --- | --- | --- |
@@ -64,6 +69,9 @@ binary PLINK dataset without an additional `.raw` export.
 | `bpp_pairwise.sh` | Pairwise MSC-I/MSC-M inputs and control files | `msci` or `mscm`, then species |
 | `summarize_topologies.py` | MAP-tree summaries and posterior-tree sampling | `map`, `sample`, or `all` |
 | `summarize_pairwise.py` | Chain estimates and replicate summaries | `msci` or `mscm` |
+
+<details>
+<summary>Reproduce population-history analyses</summary>
 
 ```bash
 bash DivergentHistoriesUnderlieWingConvergence/bpp_topology.sh erato
@@ -78,7 +86,7 @@ layouts. Input preparation writes BPP control files; it does not launch BPP.
 Run BPP from each control file's directory, for example:
 
 ```bash
-bpp --no-pin --cfile <control_file.ctl>
+bpp --no-pin --cfile control_file.ctl
 ```
 
 The pairwise summary script writes `<model>_estimates.tsv` and
@@ -86,11 +94,9 @@ The pairwise summary script writes `<model>_estimates.tsv` and
 median/minimum/maximum aggregation across replicates. Set the species label and,
 for MSC-I, the pair-metadata input before running it.
 
-### Color-pattern loci and genealogies
+</details>
 
-Run the commands below from the repository root. Each custom script takes
-explicit inputs and writes to an output path you choose. The table maps
-analysis outputs to the figures they support.
+### Color-pattern loci and genealogies
 
 | Panels | Scripts | Analysis output |
 | --- | --- | --- |
@@ -103,6 +109,17 @@ analysis outputs to the figures they support.
 | Supplementary Fig. 19B,C | `arg_topology_weights.py` | Triplet topology weights in 5-kb windows |
 | Supplementary Fig. 20A,B | `arg_diagnostics.py` | Whole-interval diversity-fit error by draw |
 | Fig. 4B,C | `xpnsl_windows.py` | Matched-window means and one-sided empirical $P$ from raw selscan scores |
+
+For example, run the melpomene diagnostic allele analysis from the repository root.
+
+```bash
+scripts=DivergentHistoriesUnderlieWingConvergence
+python3 "$scripts/locus_alleles.py" --panel melp \
+  --vcf Hmel_chr18.vcf.gz --groups melp_diagnostic_groups.tsv --out out/melp_diagnostic.tsv
+```
+
+<details>
+<summary>Reproduce color-pattern and genealogy analyses</summary>
 
 The `--groups` input is a headered tab-separated file with `group` and
 `sample_id` columns. For alleles and NJ, assign each sample to one group.
@@ -120,7 +137,7 @@ credible bounds. For Fig. 4B,C, retain the raw selscan scores and the
 control-window coordinates. The figure notebooks use panel-specific source
 tables. The scripts below produce analysis outputs in the documented formats.
 
-#### Fine mapping and allele sharing
+**Fine mapping and allele sharing**
 
 Use SAIGE v1.5.0 for the binary dennis/ray versus postman scan. Use the
 frozen eastern cohort and first five PCs in the null model. The archived
@@ -146,11 +163,8 @@ invariant panel with `--stats fst --fst_type wc --bed_file windows.bed` and
 the frozen radiate and Amazon postman sample assignments.
 
 ```bash
-scripts=DivergentHistoriesUnderlieWingConvergence
 Rscript "$scripts/local_pca.R" interval.geno.matrix out/pca
 
-python3 "$scripts/locus_alleles.py" --panel melp \
-  --vcf Hmel_chr18.vcf.gz --groups melp_diagnostic_groups.tsv --out out/melp_diagnostic.tsv
 python3 "$scripts/locus_alleles.py" --panel erato \
   --vcf Herato_chr18.vcf.gz --groups erato_diagnostic_groups.tsv --out out/erato_diagnostic.tsv
 ```
@@ -164,7 +178,7 @@ DR-enriched state at sites with a frequency difference above 0.9. Both panels
 require at least `max(10, ceiling(n/2))` complete diploid calls per anchor.
 Display-only groups do not contribute to ascertainment. Unresolved dosages are `NA`.
 
-#### Locus phylogenies
+**Locus phylogenies**
 
 The study phased and imputed filtered biallelic SNPs with Beagle v5.5 using
 default settings and without an external reference panel or genetic map.
@@ -193,7 +207,7 @@ the frozen backbone choice as a TSV with `prefix` and `omitted_block`
 Blocks are consecutive in SNP order and differ in size by at most one SNP.
 Support is the percentage of the 100 replicate trees that retain a split.
 
-#### SINGER and tree-sequence summaries
+**SINGER and tree-sequence summaries**
 
 Run SINGER v0.1.8-beta on the complete phased biallelic SNP panel. The study
 settings are mutation rate $2.9\times10^{-9}$, recombination-to-mutation
@@ -254,7 +268,7 @@ melp_postman`, comparison ID `postman_tim_cydpach_postman_melp`, and labels
 `Postman timareta + Cydno/pachinus`, `Postman timareta + Postman melpomene`,
 and `Cydno/pachinus + Postman melpomene` in AB, AC, BC order.
 
-#### XP-nSL matched controls
+**XP-nSL matched controls**
 
 Run selscan v3.0.0 with `--xpnsl --vcf TEST --vcf-ref REF --max-extend-nsl 200
 --threads 4 --out PREFIX` on paired phased VCFs with identical sites. The DR
@@ -272,7 +286,11 @@ python3 "$scripts/xpnsl_windows.py" --score-dir xpnsl_scores --controls xp_nsl_p
   --contig Hmel218003o --start 768876 --end 820397 --out out/melp_xpnsl_controls.tsv
 ```
 
-## SpeciationIntrogression
+</details>
+
+## Speciation and introgression
+
+Scripts are in [`SpeciationIntrogression/`](SpeciationIntrogression/).
 
 | Script | Purpose | Invocation arguments |
 | --- | --- | --- |
@@ -284,8 +302,11 @@ python3 "$scripts/xpnsl_windows.py" --score-dir xpnsl_scores --controls xp_nsl_p
 | `bpp_quartet.sh` | Quartet BPP locus blocks and A01 control files | `erato` or `melpomene` |
 | `bpp_final_model.sh` | Final MSC-I model inputs and optional inference | `erato` or `melpomene` |
 | `summarize_topologies.py` | Quartet topology frequencies | None |
-| `summarize_parameters.py` | Final-model chain estimates and numeric summaries | None |
+| `summarize_parameters.py` | Final MSC-I chain estimates and across-chain summaries | None |
 | `savage_dickey_testing.py` | Savage–Dickey testing of MSC-I traces | None |
+
+<details>
+<summary>Reproduce speciation and introgression analyses</summary>
 
 `bpp_final_model.sh` prepares inputs by default; set `RUN_BPP=true` to launch
 inference. Model inputs are written under `raw_data/`. Final parameter summaries
@@ -293,6 +314,8 @@ contain separate numeric `median`, `hpd_low`, and `hpd_high` columns for each
 parameter and dataset; HPD endpoints retain the original chain-wise aggregation.
 Manuscript-table formatting is separate. U-statistic and Savage–Dickey analyses
 remain independent because they estimate distinct quantities.
+
+</details>
 
 ## Scope
 
@@ -308,16 +331,24 @@ not yet implement all procedures described in the evolving manuscripts:
 
 ## Software
 
-The scripts use Bash 4 or later, Python, R, and the tools required by the selected stage:
+The workflows use Bash 4 or later, Python, and R. Software requirements depend
+on the analysis.
+
+<details>
+<summary>Software and packages</summary>
+
+Tools used across the workflows include
 fastp, BWA-MEM2, samtools, GATK, GetOrganelle, BLAST+, KING, bedtools, mosdepth,
 RepeatModeler, RepeatMasker, bcftools, bgzip/tabix, PLINK, EIGENSOFT, ADMIXTURE,
 MAFFT, trimAl, IQ-TREE2, BPP, pixy, SMC++/Singularity, TreeMix, Beagle, SPrime,
-and Java. Some AWK expressions require GNU awk.
+SAIGE, SINGER, selscan, and Java. Some AWK expressions require GNU awk.
 
 Python dependencies include cyvcf2, numpy, pandas, scikit-allel, tskit, and
 numba. R dependencies include readr, dplyr, tibble, rangeExpansion, admixtools,
 lostruct, adegenet, and ape. The study used adegenet v2.1.11 and ape v5.8.1
 for population NJ. See the [lostruct installation instructions](https://github.com/petrelharp/local_pca).
+
+</details>
 
 ## License
 

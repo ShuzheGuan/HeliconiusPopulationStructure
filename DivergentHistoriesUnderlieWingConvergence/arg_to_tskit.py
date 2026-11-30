@@ -5,6 +5,7 @@ import argparse
 import csv
 import io
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -129,8 +130,10 @@ def main():
     seq = tables.tree_sequence()
     if not np.array_equal(seq.samples(), np.arange(2 * len(samples))):
         raise ValueError("Sample nodes do not match the expected consecutive diploid pairs")
+    summary = f"{seq.num_samples} haplotypes"
     if args.input_vcf:
-        print(f"{verify_vcf(seq, args.input_vcf, samples, args.contig, args.start)} phased sites verified")
+        checked = verify_vcf(seq, args.input_vcf, samples, args.contig, args.start)
+        summary += f", {checked} phased sites checked"
 
     mapping = io.StringIO()
     writer = csv.writer(mapping, delimiter="\t", lineterminator="\n")
@@ -149,6 +152,7 @@ def main():
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("xb") as handle:
         seq.dump(handle)
+    print(f"Wrote {args.out} ({summary})", file=sys.stderr)
 
 
 if __name__ == "__main__":

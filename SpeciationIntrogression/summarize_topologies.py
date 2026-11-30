@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 
-# Purpose: summarize four-tip topology frequencies from BPP MCMC tree files.
-# Input: directories containing *_chain*.mcmc.txt files from 4-tip A01 runs.
-# Output: topology-frequency TSV and high-confidence subset TSV.
-# Software: Python
+"""Summarize posterior topology frequencies for four-tip BPP A01 runs.
+
+Pool posterior trees across chains within each block. Write the frequencies
+and the subset of blocks whose largest category frequency exceeds the threshold.
+"""
 
 from pathlib import Path
 from collections import Counter, defaultdict

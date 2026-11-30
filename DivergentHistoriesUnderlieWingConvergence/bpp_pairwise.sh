@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Prepare pairwise BPP MSC-I or MSC-M inputs; model-specific rules are retained.
+# Purpose: Prepare sequence, sample-map, and control files for pairwise BPP MSC-I or MSC-M.
 # Usage: bash bpp_pairwise.sh [msci|mscm] [erato|melpomene]
 MODEL="${1:-msci}"
 SPECIES="${2:-melpomene}"
 POP1="<population_1_label>"
 POP2="<population_2_label>"
 TARGET_LOCI=2000
-MAX_MISSING=0.10  # Applied to MSC-I only, as in the original scripts.
+MAX_MISSING=0.10  # Maximum fraction of N bases across retained sequences per MSC-I locus.
 N_REPS=5
 RANDOM_SEED_BASE=20260504
 THREADS=16

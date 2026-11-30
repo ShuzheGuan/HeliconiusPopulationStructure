@@ -3,6 +3,7 @@
 
 import argparse
 import csv
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -70,6 +71,7 @@ def main():
         writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
         writer.writerow(["chr", "sample_id", "pi_mismatch_pct"])
         writer.writerows([args.chromosome, draw, rows[draw]] for draw in sorted(rows))
+    print(f"Wrote {args.out} ({len(rows)} ARG draws)", file=sys.stderr)
 
 
 if __name__ == "__main__":

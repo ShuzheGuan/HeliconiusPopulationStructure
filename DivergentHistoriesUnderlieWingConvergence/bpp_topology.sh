@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Purpose: prepare BPP A01 big-tree topology runs from raw BPP loci.
+# Purpose: Prepare BPP A01 big-tree topology inputs from raw BPP loci.
 # Input: raw BPP loci, sample-population TSV, sample-sex TSV, and focal population list.
 # Output: blocked BPP sequence files, Imap.tsv, and A01 control files.
 # Software: bash, Python, BPP

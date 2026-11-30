@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Purpose: prepare BPP A01 four-tip topology runs from raw BPP loci.
+# Purpose: Prepare BPP A01 four-tip topology inputs from raw BPP loci.
 # Input: raw CDS/nCDS BPP loci, sample-population TSVs, and focal population list.
-# Output: 100-locus concat files, Imap.tsv, and two A01 control files per block.
+# Output: Concatenated locus blocks, Imap.tsv, and an A01 control file per chain.
 # Software: bash, Python, BPP
 
 SPECIES="${1:-melpomene}"

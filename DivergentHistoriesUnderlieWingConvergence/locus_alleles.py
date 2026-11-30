@@ -4,6 +4,7 @@
 import argparse
 import csv
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -188,6 +189,7 @@ def main():
         writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
         diagnostic(vcf, args, order, groups, members, writer)
     vcf.close()
+    print(f"Wrote {args.out} ({args.panel} panel, {len(samples)} samples)", file=sys.stderr)
 
 
 if __name__ == "__main__":

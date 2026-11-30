@@ -3,6 +3,7 @@
 
 import argparse
 import csv
+import sys
 from functools import lru_cache
 from math import prod
 from pathlib import Path
@@ -221,6 +222,7 @@ def main():
             for i, label in enumerate(labels):
                 writer.writerow([args.comparison_id, int(start + offset), int(end + offset),
                                  label, means[window, i], lo[window, i], hi[window, i], len(weights)])
+    print(f"Wrote {args.out} ({len(weights)} ARG draws, {len(bounds) - 1} windows)", file=sys.stderr)
 
 
 if __name__ == "__main__":

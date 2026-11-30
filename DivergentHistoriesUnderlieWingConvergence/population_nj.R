@@ -1,5 +1,6 @@
 #!/usr/bin/env Rscript
-# Full-SNP unrooted NJ backbone, with support from 100 delete-one-SNP-block trees.
+# Build unrooted population NJ trees with support from 100 delete-block trees.
+# Use the full-SNP backbone by default or the recorded backbone if supplied.
 suppressPackageStartupMessages(library(adegenet))
 suppressPackageStartupMessages(library(ape))
 args <- commandArgs(trailingOnly = TRUE)
@@ -188,10 +189,9 @@ for (i in seq_len(nrow(tasks))) {
     maximum_block_SNPs = max(block_sizes), internal_splits = nrow(fullsplits), minimum_support = min(support),
     maximum_support = max(support), negative_backbone_branches = sum(backbone$edge.length <
       0), max_LOWO_formula_error = formula_error)
-  print(summary[[i]])
 }
 summary_path <- file.path(lowo, "lowo_summary.tsv")
 updated_summary <- do.call(rbind, summary)
 write_tsv(updated_summary, summary_path)
 writeLines(capture.output(sessionInfo()), file.path(lowo, "R_sessionInfo.txt"))
-cat("DONE:", nrow(tasks), "unrooted NJ tree(s) with 100-block leave-one-window-out split support\n")
+message(sprintf("Wrote %s (%d NJ trees, %d support replicates per tree)", out, nrow(tasks), K))

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Replay the published XP-nSL test using the archived control-window draws."""
+"""Recompute the XP-nSL test from raw scores and archived control windows."""
 
 import argparse
 import csv
 import math
+import sys
 from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from pathlib import Path
@@ -56,14 +57,16 @@ def main():
     if not rows:
         raise ValueError(f"No archived control windows for {args.species}")
     b = sum(row[5] >= observed for row in rows)
+    p = (b + 1) / (len(rows) + 1)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("x", newline="") as handle:
         out = csv.writer(handle, delimiter="\t", lineterminator="\n")
         out.writerow(["species", "source_file", "contig", "window_start", "window_end",
                       "n_snps", "window_mean", "seed", "focal_mean", "controls_ge_focal", "n_controls", "p"])
         for row in rows:
-            out.writerow([args.species, *row, observed, b, len(rows), (b + 1) / (len(rows) + 1)])
-    print(f"{args.species}: focal mean={observed:.8g}, b={b}, N={len(rows)}, p={(b+1)/(len(rows)+1):.8g}")
+            out.writerow([args.species, *row, observed, b, len(rows), p])
+    print(f"Wrote {args.out} ({args.species}, {len(rows)} control windows, empirical P={p:.8g})",
+          file=sys.stderr)
 
 
 if __name__ == "__main__":

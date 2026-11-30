@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Purpose: prepare and optionally run final BPP MSC-I parameter-estimate models.
+# Purpose: Prepare inputs for final BPP MSC-I models and optionally run BPP.
 # Input: BPP locus files, focal-population list, and sample-population TSVs.
 # Output: trimmed loci, concatenated seq files, Imap files, and BPP control files.
 # Software: bash, Python, BPP

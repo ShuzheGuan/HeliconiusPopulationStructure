@@ -3,6 +3,7 @@
 
 import argparse
 import csv
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -71,6 +72,7 @@ def main():
         out = csv.writer(handle, delimiter="\t", lineterminator="\n")
         out.writerow(["prefix", "individuals", "populations", "SNPs", "allele_counts", "population_sizes"])
         out.writerow([args.prefix, len(samples), len(groups), n_snps, counts, populations])
+    print(f"Wrote {tasks} ({len(groups)} populations, {n_snps} SNPs)", file=sys.stderr)
 
 
 if __name__ == "__main__":

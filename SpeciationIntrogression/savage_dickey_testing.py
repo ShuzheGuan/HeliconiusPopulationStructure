@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 
-# Purpose: apply the Savage-Dickey test to pairwise BPP MSC-I MCMC traces.
-# Input: BPP *.mcmc.txt files and a pair metadata TSV with parapatry/sympatry labels.
-# Output: one TSV with posterior/prior probabilities and BF01 per chain.
-# Software: Python
+"""Compare posterior and prior mass of the near-null region in BPP MSC-I.
+
+Read pairwise MCMC traces and pair metadata. Write the criterion counts,
+posterior and prior probabilities, and their ratio (BF01) for each chain.
+"""
 
 from pathlib import Path
 import csv

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 
-# Purpose: parse final BPP MSC-I output files into one chain-level estimate table.
-# Input: BPP output text files named like <model>_<dataset>_msci_chain<chain>.txt.
-# Output: one wide TSV with one row per dataset and chain.
-# Software: Python
+"""Extract chain-level estimates and summarize final BPP MSC-I fits by dataset.
+
+The first TSV contains one row per dataset and chain. The second contains
+the medians across chains of the parameter medians and of each HPD endpoint.
+"""
 
 from pathlib import Path
 import csv

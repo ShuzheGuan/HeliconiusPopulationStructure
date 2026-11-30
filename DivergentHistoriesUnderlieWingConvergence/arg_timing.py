@@ -4,6 +4,7 @@
 import argparse
 import csv
 import itertools
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -144,6 +145,8 @@ def main():
         writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
         writer.writerow(["arg_index", "path"])
         writer.writerows(draw_ids.items())
+    print(f"Wrote {args.out_prefix}.*.tsv ({len(draw_ids)} ARG draws, {len(starts)} windows)",
+          file=sys.stderr)
 
 
 if __name__ == "__main__":
