@@ -57,7 +57,7 @@ curated sample lists determine subsequent inclusion.
 `prepare_structure_data.sh` generates missingness/MAF panels and both physical
 thinning and LD pruning. `FILTERED_PREFIX` and `PCA_PLINK_PREFIX` select the panel
 passed downstream. Population labels replace the third column of the generated
-EIGENSTRAT `.ind` file. Original input datasets are not modified.
+EIGENSTRAT `.ind` file.
 
 `bpp_loci.py` writes class-specific VCF and BPP directories under `cds/` and
 `ncds/`. Each BPP directory contains `locus_summary.tsv`. Set BPP model scripts'
@@ -102,7 +102,7 @@ Rscript --vanilla DivergentHistoriesUnderlieWingConvergence/f_statistics.R
 ```
 
 Species-specific BPP settings are collected in each model script. MSC-I and
-MSC-M retain their distinct priors, locus-acceptance rules, and replicate-file
+MSC-M use distinct priors, locus-acceptance rules, and replicate-file
 layouts. Input preparation writes BPP control files; it does not launch BPP.
 Run BPP from each control file's directory, for example:
 
@@ -111,8 +111,8 @@ bpp --no-pin --cfile control_file.ctl
 ```
 
 The pairwise summary script writes `<model>_estimates.tsv` and
-`<model>_summary.tsv`. It retains chain-mean averaging within replicates and
-median/minimum/maximum aggregation across replicates. Set the species label and,
+`<model>_summary.tsv`. It averages chain means within replicates and reports
+the median, minimum, and maximum across replicates. Set the species label and,
 for MSC-I, the pair-metadata input before running it.
 
 </details>
@@ -334,23 +334,9 @@ Scripts are in [`SpeciationIntrogression/`](SpeciationIntrogression/).
 `bpp_final_model.sh` prepares inputs by default; set `RUN_BPP=true` to launch
 inference. Model inputs are written under `raw_data/`. Final parameter summaries
 contain separate numeric `median`, `hpd_low`, and `hpd_high` columns for each
-parameter and dataset; HPD endpoints retain the original chain-wise aggregation.
-Manuscript-table formatting is separate. U-statistic and Savage–Dickey analyses
-remain independent because they estimate distinct quantities.
+parameter and dataset; HPD endpoints are aggregated chain-wise.
 
 </details>
-
-## Scope
-
-These scripts preserve the existing analytical commands and settings. They do
-not yet implement all procedures described in the evolving manuscripts:
-
-- Genetic-sex inference, explicit BioSample-level run merging, and sex-aware
-  haploid Z-chromosome calling are not implemented by `genotyping.sh`.
-- `f_statistics.R` performs f2 precomputation, not downstream f-statistic tests.
-- BPP summary scripts do not perform ESS/HPD convergence filtering or twin-tower
-  relabelling. Locus selection and sample-selection defaults remain explicit in
-  the model scripts.
 
 ## Software
 
